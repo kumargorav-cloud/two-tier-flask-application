@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}History — ResumeIQ{% endblock %}
+
+{% block extra_head %}
+<style>
+  .history-wrap { max-width: 1140px; margin: 0 auto; padding: 3.5rem 2.5rem; }
+
+  .page-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 2.5rem;
+  }
+
+  .page-eyebrow {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--cyan);
+    margin-bottom: 0.5rem;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+
+  .page-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--cyan); }
+
+  .page-title {
+    font-family: var(--display);
+    font-size: 2.8rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .stat-icon {
+    font-size: 1.5rem;
+    width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+
+  .stat-value {
+    font-family: var(--display);
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 0.2rem;
+  }
+
+  .stat-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  /* TABLE */
+  .history-table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  thead tr {
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  th {
+    padding: 0.9rem 1.5rem;
+    text-align: left;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  td { padding: 1rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.04); }
+
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: rgba(0,229,255,0.03); }
+  tbody tr:last-child td { border-bottom: none; }
+
+  .id-cell {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .title-cell { font-size: 0.88rem; font-weight: 500; }
+
+  .date-cell {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .score-pill {
+    display: inline-block;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 0.2rem 0.7rem;
+    border-radius: 100px;
+    border: 1px solid currentColor;
+  }
+
+  .score-high { color: var(--green); }
+  .score-mid  { color: var(--amber); }
+  .score-low  { color: var(--red); }
+
+  .view-btn {
+    font-size: 0.68rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    text-decoration: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .view-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  /* EMPTY */
+  .empty-state {
+    text-align: center;
+    padding: 6rem 2rem;
+  }
+
+  .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.4; }
+
+  .empty-state h2 {
+    font-family: var(--display);
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .empty-state p {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 2rem;
+    line-height: 1.6;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-wrap">
+  <div class="page-top fade-up">
+    <div>
+      <p class="page-eyebrow">All Results</p>
+      <h1 class="page-title">Analysis History</h1>
+    </div>
+    <a class="btn btn-primary" href="/analyze">⚡ New Analysis</a>
+  </div>
+
+  {% if analyses %}
+  <!-- STATS -->
+  {% set total = analyses|length %}
+  {% set avg = (analyses|sum(attribute='match_score') / total)|round|int %}
+  {% set best = analyses|max(attribute='match_score') %}
+  <div class="stats-row fade-up" style="animation-delay:0.1s">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(0,229,255,0.08)">📊</div>
+      <div>
+        <div class="stat-value" style="color:var(--cyan)">{{ total }}</div>
+        <div class="stat-label">Total Analyses</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(0,255,136,0.08)">🎯</div>
+      <div>
+        <div class="stat-value" style="color:var(--green)">{{ avg }}%</div>
+        <div class="stat-label">Avg Match Score</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(255,179,0,0.08)">🏆</div>
+      <div>
+        <div class="stat-value" style="color:var(--amber)">{{ best.match_score }}%</div>
+        <div class="stat-label">Best Match</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="history-table-wrap fade-up" style="animation-delay:0.2s">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Job Title</th>
+          <th>Score</th>
+          <th>Date</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in analyses %}
+        <tr>
+          <td class="id-cell">#{{ a.id }}</td>
+          <td class="title-cell">{{ a.job_title }}</td>
+          <td>
+            <span class="score-pill {% if a.match_score >= 75 %}score-high{% elif a.match_score >= 50 %}score-mid{% else %}score-low{% endif %}">
+              {{ a.match_score }}%
+            </span>
+          </td>
+          <td class="date-cell">{{ a.created_at.strftime('%b %d, %Y · %H:%M') }}</td>
+          <td><a class="view-btn" href="/result/{{ a.id }}">View →</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% else %}
+  <div class="empty-state fade-up">
+    <div class="empty-icon">📭</div>
+    <h2>No analyses yet</h2>
+    <p>Run your first resume analysis to see results here.</p>
+    <a class="btn btn-primary" href="/analyze">⚡ Start Now</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

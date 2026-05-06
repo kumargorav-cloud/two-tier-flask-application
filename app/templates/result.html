@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+{% block title %}Result — {{ record.job_title }} — ResumeIQ{% endblock %}
+
+{% block extra_head %}
+<style>
+  .result-wrap { max-width: 1140px; margin: 0 auto; padding: 3.5rem 2.5rem; }
+
+  /* HERO RESULT */
+  .result-hero {
+    display: flex;
+    align-items: center;
+    gap: 3rem;
+    padding: 2.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-hero::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 280px; height: 280px;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .score-high-bg::before { background: radial-gradient(circle, rgba(0,255,136,0.08), transparent 70%); }
+  .score-mid-bg::before  { background: radial-gradient(circle, rgba(255,179,0,0.08), transparent 70%); }
+  .score-low-bg::before  { background: radial-gradient(circle, rgba(255,77,109,0.08), transparent 70%); }
+
+  /* SVG RING */
+  .ring-wrap { position: relative; width: 150px; height: 150px; flex-shrink: 0; }
+  .ring-wrap svg { transform: rotate(-90deg); }
+  .ring-inner {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+
+  .ring-num {
+    font-family: var(--display);
+    font-size: 3rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .ring-label {
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .result-meta { flex: 1; }
+
+  .result-eyebrow {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .result-title {
+    font-family: var(--display);
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin-bottom: 0.85rem;
+  }
+
+  .result-summary {
+    font-size: 0.88rem;
+    line-height: 1.75;
+    color: var(--muted);
+    max-width: 560px;
+  }
+
+  /* FIT LABEL */
+  .fit-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 0.3rem 0.8rem;
+    border-radius: 100px;
+    border: 1px solid currentColor;
+    margin-top: 1rem;
+  }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .insight-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+
+  .insight-card:hover { transform: translateY(-3px); }
+  .insight-card:nth-child(1):hover { border-color: var(--green); }
+  .insight-card:nth-child(2):hover { border-color: var(--red); }
+  .insight-card:nth-child(3):hover { border-color: var(--amber); }
+
+  .card-header {
+    padding: 1.1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .card-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  .card-items { list-style: none; padding: 0.75rem 0; }
+
+  .card-item {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.7rem 1.5rem;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    transition: background 0.15s;
+  }
+
+  .card-item:last-child { border-bottom: none; }
+  .card-item:hover { background: rgba(255,255,255,0.02); }
+
+  .card-item-icon { flex-shrink: 0; margin-top: 1px; font-size: 0.75rem; }
+
+  /* ACTIONS */
+  .result-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.5rem 2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .result-actions-left { display: flex; gap: 0.75rem; }
+
+  .api-note {
+    font-size: 0.68rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .api-note code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    color: var(--cyan);
+    font-size: 0.7rem;
+  }
+
+  /* ANIMATED RING */
+  .ring-circle {
+    transition: stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set score = record.match_score %}
+{% if score >= 75 %}
+  {% set score_color = "#00ff88" %}
+  {% set score_class = "score-high-bg" %}
+  {% set fit_text = "Strong Fit" %}
+  {% set fit_cls = "tag-green" %}
+{% elif score >= 50 %}
+  {% set score_color = "#ffb300" %}
+  {% set score_class = "score-mid-bg" %}
+  {% set fit_text = "Partial Fit" %}
+  {% set fit_cls = "tag-amber" %}
+{% else %}
+  {% set score_color = "#ff4d6d" %}
+  {% set score_class = "score-low-bg" %}
+  {% set fit_text = "Low Match" %}
+  {% set fit_cls = "tag-red" %}
+{% endif %}
+
+{% set circumference = 408 %}
+{% set offset = circumference - (circumference * score / 100) %}
+
+<div class="result-wrap">
+
+  <!-- HERO -->
+  <div class="result-hero {{ score_class }} fade-up">
+    <div class="ring-wrap">
+      <svg width="150" height="150" viewBox="0 0 150 150">
+        <circle cx="75" cy="75" r="65" fill="none" stroke="#1e2d45" stroke-width="10"/>
+        <circle cx="75" cy="75" r="65" fill="none"
+          stroke="{{ score_color }}"
+          stroke-width="10"
+          stroke-dasharray="{{ circumference }}"
+          stroke-dashoffset="{{ offset }}"
+          stroke-linecap="round"
+          class="ring-circle"
+          style="filter: drop-shadow(0 0 8px {{ score_color }})"/>
+      </svg>
+      <div class="ring-inner">
+        <span class="ring-num" style="color:{{ score_color }}">{{ score }}</span>
+        <span class="ring-label">Match %</span>
+      </div>
+    </div>
+
+    <div class="result-meta">
+      <div class="result-eyebrow">
+        <span>Analysis #{{ record.id }}</span>
+        <span>·</span>
+        <span>{{ record.created_at.strftime('%B %d, %Y · %H:%M') }}</span>
+      </div>
+      <h1 class="result-title">{{ record.job_title }}</h1>
+      <p class="result-summary">{{ record.summary }}</p>
+      <div class="fit-label {{ fit_cls }}">
+        <span>●</span> {{ fit_text }}
+      </div>
+    </div>
+  </div>
+
+  <!-- INSIGHT CARDS -->
+  <div class="cards-grid">
+
+    <!-- STRENGTHS -->
+    <div class="insight-card fade-up" style="animation-delay:0.1s">
+      <div class="card-header" style="color:var(--green)">
+        <div class="card-dot" style="background:var(--green);box-shadow:0 0 8px var(--green)"></div>
+        Strengths
+      </div>
+      <ul class="card-items">
+        {% for item in strengths %}
+        <li class="card-item">
+          <span class="card-item-icon" style="color:var(--green)">✓</span>
+          <span>{{ item }}</span>
+        </li>
+        {% else %}
+        <li class="card-item" style="color:var(--muted)">No data</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- GAPS -->
+    <div class="insight-card fade-up" style="animation-delay:0.2s">
+      <div class="card-header" style="color:var(--red)">
+        <div class="card-dot" style="background:var(--red);box-shadow:0 0 8px var(--red)"></div>
+        Gaps
+      </div>
+      <ul class="card-items">
+        {% for item in gaps %}
+        <li class="card-item">
+          <span class="card-item-icon" style="color:var(--red)">✗</span>
+          <span>{{ item }}</span>
+        </li>
+        {% else %}
+        <li class="card-item" style="color:var(--muted)">No gaps found</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- RECOMMENDATIONS -->
+    <div class="insight-card fade-up" style="animation-delay:0.3s">
+      <div class="card-header" style="color:var(--amber)">
+        <div class="card-dot" style="background:var(--amber);box-shadow:0 0 8px var(--amber)"></div>
+        Recommendations
+      </div>
+      <ul class="card-items">
+        {% for item in recommendations %}
+        <li class="card-item">
+          <span class="card-item-icon" style="color:var(--amber)">→</span>
+          <span>{{ item }}</span>
+        </li>
+        {% else %}
+        <li class="card-item" style="color:var(--muted)">No recommendations</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="result-actions fade-up" style="animation-delay:0.4s">
+    <div class="result-actions-left">
+      <a class="btn btn-primary" href="/analyze">⚡ Analyze Another</a>
+      <a class="btn" href="/history">View All →</a>
+    </div>
+    <div class="api-note">
+      REST API: <code>GET /api/analysis/{{ record.id }}</code>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

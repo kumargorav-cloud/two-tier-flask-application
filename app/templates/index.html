@@ -1,0 +1,424 @@
+{% extends "base.html" %}
+{% block title %}ResumeIQ — AI Resume Analyzer{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* HERO */
+  .hero {
+    min-height: 88vh;
+    display: flex;
+    align-items: center;
+    padding: 4rem 2.5rem;
+    max-width: 1140px;
+    margin: 0 auto;
+    gap: 5rem;
+  }
+
+  .hero-left { flex: 1; }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--cyan);
+    background: rgba(0,229,255,0.06);
+    border: 1px solid rgba(0,229,255,0.2);
+    padding: 0.35rem 0.85rem;
+    border-radius: 100px;
+    margin-bottom: 2rem;
+    animation: fadeUp 0.4s ease forwards;
+  }
+
+  .hero-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--cyan);
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  .hero h1 {
+    font-family: var(--display);
+    font-size: clamp(3rem, 6vw, 5.5rem);
+    font-weight: 800;
+    line-height: 1.0;
+    letter-spacing: -0.04em;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.5s 0.1s ease forwards;
+  }
+
+  .hero h1 .line2 {
+    background: linear-gradient(90deg, var(--cyan), var(--green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 0.95rem;
+    line-height: 1.8;
+    color: var(--muted);
+    max-width: 460px;
+    margin-bottom: 2.5rem;
+    opacity: 0;
+    animation: fadeUp 0.5s 0.2s ease forwards;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    opacity: 0;
+    animation: fadeUp 0.5s 0.3s ease forwards;
+  }
+
+  .hero-note {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* HERO VISUAL */
+  .hero-right {
+    flex-shrink: 0;
+    width: 420px;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.4s ease forwards;
+  }
+
+  .mock-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .mock-card::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(0,229,255,0.12), transparent 70%);
+    pointer-events: none;
+  }
+
+  .mock-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mock-score-ring { position: relative; width: 64px; height: 64px; flex-shrink: 0; }
+  .mock-score-ring svg { transform: rotate(-90deg); }
+  .mock-score-ring .inner {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--green);
+  }
+
+  .mock-title { font-family: var(--display); font-size: 0.95rem; font-weight: 700; margin-bottom: 0.2rem; }
+  .mock-sub { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  .mock-bars { display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1.5rem; }
+
+  .mock-bar-row { display: flex; flex-direction: column; gap: 0.3rem; }
+
+  .mock-bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .mock-bar-track {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .mock-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    animation: growBar 1.5s ease-out forwards;
+    background: linear-gradient(90deg, var(--cyan), var(--green));
+  }
+
+  @keyframes growBar { from { width: 0 !important; } }
+
+  .mock-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+  /* FEATURES */
+  .features-section {
+    border-top: 1px solid var(--border);
+    padding: 5rem 2.5rem;
+  }
+
+  .features-header {
+    text-align: center;
+    margin-bottom: 3.5rem;
+  }
+
+  .features-header h2 {
+    font-family: var(--display);
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin-bottom: 0.75rem;
+  }
+
+  .features-header p {
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .features-grid {
+    max-width: 1140px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+  }
+
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    transition: border-color 0.3s, transform 0.3s;
+    cursor: default;
+  }
+
+  .feature-card:hover {
+    border-color: var(--cyan);
+    transform: translateY(-4px);
+  }
+
+  .feature-icon {
+    width: 48px; height: 48px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    margin-bottom: 1.25rem;
+    background: rgba(0,229,255,0.08);
+    border: 1px solid rgba(0,229,255,0.15);
+  }
+
+  .feature-card:nth-child(2) .feature-icon { background: rgba(0,255,136,0.08); border-color: rgba(0,255,136,0.15); }
+  .feature-card:nth-child(3) .feature-icon { background: rgba(255,179,0,0.08); border-color: rgba(255,179,0,0.15); }
+
+  .feature-card h3 {
+    font-family: var(--display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 0.6rem;
+  }
+
+  .feature-card p { font-size: 0.82rem; line-height: 1.7; color: var(--muted); }
+
+  /* RECENT */
+  .recent-section {
+    border-top: 1px solid var(--border);
+    padding: 4rem 2.5rem;
+    max-width: 1140px;
+    margin: 0 auto;
+  }
+
+  .section-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+  }
+
+  .section-top h2 {
+    font-family: var(--display);
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .recent-list { display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .recent-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.1rem 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--text);
+    transition: border-color 0.2s, transform 0.2s, background 0.2s;
+  }
+
+  .recent-item:hover {
+    border-color: var(--cyan);
+    background: rgba(0,229,255,0.03);
+    transform: translateX(4px);
+  }
+
+  .recent-item-left { display: flex; align-items: center; gap: 1rem; }
+
+  .recent-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .recent-title { font-size: 0.9rem; font-weight: 500; }
+  .recent-date { font-size: 0.7rem; color: var(--muted); margin-top: 0.15rem; }
+
+  .recent-item-right { display: flex; align-items: center; gap: 1rem; }
+
+  .score-pill {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 100px;
+    border: 1px solid currentColor;
+  }
+
+  .score-high { color: var(--green); }
+  .score-mid  { color: var(--amber); }
+  .score-low  { color: var(--red); }
+
+  .arrow { color: var(--muted); font-size: 0.8rem; transition: color 0.2s; }
+  .recent-item:hover .arrow { color: var(--cyan); }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<div style="border-bottom: 1px solid var(--border);">
+  <div class="hero">
+    <div class="hero-left">
+      <div class="hero-badge">AI-Powered Resume Analysis</div>
+      <h1>Know your fit<br><span class="line2">before you apply.</span></h1>
+      <p class="hero-sub">Upload your resume, paste a job description — get an instant match score, gap analysis, and actionable recommendations powered by Llama 3.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/analyze">Start Analyzing →</a>
+        <a class="btn" href="/history">View History</a>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <div class="mock-card">
+        <div class="mock-header">
+          <div class="mock-score-ring">
+            <svg width="64" height="64" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="#1e2d45" stroke-width="6"/>
+              <circle cx="32" cy="32" r="26" fill="none" stroke="url(#g1)" stroke-width="6"
+                stroke-dasharray="163" stroke-dashoffset="33" stroke-linecap="round"/>
+              <defs>
+                <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#00e5ff"/>
+                  <stop offset="100%" stop-color="#00ff88"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="inner">84</div>
+          </div>
+          <div>
+            <div class="mock-title">Senior Backend Engineer</div>
+            <div class="mock-sub">Strong match · 2 gaps found</div>
+          </div>
+        </div>
+
+        <div class="mock-bars">
+          {% for label, pct, delay in [("Python / FastAPI", "92%", "0.2s"), ("System Design", "78%", "0.4s"), ("AWS / Cloud", "61%", "0.6s"), ("GraphQL", "30%", "0.8s")] %}
+          <div class="mock-bar-row">
+            <div class="mock-bar-meta"><span>{{ label }}</span><span>{{ pct }}</span></div>
+            <div class="mock-bar-track">
+              <div class="mock-bar-fill" style="width:{{ pct }};animation-delay:{{ delay }};"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="mock-tags">
+          <span class="tag tag-green">✓ Strong Python</span>
+          <span class="tag tag-green">✓ CCNA</span>
+          <span class="tag tag-red">✗ GraphQL</span>
+          <span class="tag tag-amber">~ AWS gaps</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<div class="features-section">
+  <div class="features-header">
+    <h2>Everything you need to <span class="glow">land the role</span></h2>
+    <p>Three powerful insights delivered in seconds</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card fade-up" style="animation-delay:0.1s">
+      <div class="feature-icon">🎯</div>
+      <h3>Match Score</h3>
+      <p>A precise 0–100 score tells you exactly how well your resume aligns with the job requirements before you submit.</p>
+    </div>
+    <div class="feature-card fade-up" style="animation-delay:0.2s">
+      <div class="feature-icon">🔍</div>
+      <h3>Gap Analysis</h3>
+      <p>Pinpoints missing skills and experience the hiring manager will notice — so you can address them proactively.</p>
+    </div>
+    <div class="feature-card fade-up" style="animation-delay:0.3s">
+      <div class="feature-icon">🚀</div>
+      <h3>Action Plan</h3>
+      <p>Concrete, prioritized recommendations to strengthen your application and increase your interview chances.</p>
+    </div>
+  </div>
+</div>
+
+<!-- RECENT -->
+{% if recent %}
+<div style="border-top: 1px solid var(--border);">
+  <div class="recent-section">
+    <div class="section-top">
+      <h2>Recent Analyses</h2>
+      <a class="btn" href="/history" style="font-size:0.7rem;padding:0.4rem 1rem;">View All →</a>
+    </div>
+    <div class="recent-list">
+      {% for a in recent %}
+      {% if a.match_score >= 75 %}{% set dot = "#00ff88" %}{% set cls = "score-high" %}
+      {% elif a.match_score >= 50 %}{% set dot = "#ffb300" %}{% set cls = "score-mid" %}
+      {% else %}{% set dot = "#ff4d6d" %}{% set cls = "score-low" %}{% endif %}
+      <a class="recent-item fade-up" href="/result/{{ a.id }}" style="animation-delay:{{ loop.index * 0.08 }}s">
+        <div class="recent-item-left">
+          <div class="recent-dot" style="background:{{ dot }};box-shadow:0 0 8px {{ dot }};"></div>
+          <div>
+            <div class="recent-title">{{ a.job_title }}</div>
+            <div class="recent-date">{{ a.created_at.strftime('%b %d, %Y · %H:%M') }}</div>
+          </div>
+        </div>
+        <div class="recent-item-right">
+          <span class="score-pill {{ cls }}">{{ a.match_score }}%</span>
+          <span class="arrow">→</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
