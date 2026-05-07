@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} at {{ job.company }} — ResumeIQ{% endblock %}
+
+{% block extra_head %}
+<style>
+  .detail-wrap { max-width: 1140px; margin: 0 auto; padding: 3.5rem 2.5rem; }
+
+  .detail-grid { display: grid; grid-template-columns: 1fr 340px; gap: 2rem; align-items: start; }
+
+  /* LEFT */
+  .detail-main { display: flex; flex-direction: column; gap: 1.5rem; }
+
+  .job-hero {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 2.5rem; position: relative; overflow: hidden;
+  }
+
+  .job-hero::before {
+    content: ''; position: absolute; top: -60px; right: -60px;
+    width: 220px; height: 220px;
+    background: radial-gradient(circle, rgba(255,179,0,0.08), transparent 70%);
+    pointer-events: none;
+  }
+
+  .back-link {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font-size: 0.7rem; color: var(--muted); text-decoration: none;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    margin-bottom: 1.5rem; transition: color 0.2s;
+  }
+
+  .back-link:hover { color: var(--amber); }
+
+  .job-title {
+    font-family: var(--display); font-size: 2.2rem; font-weight: 800;
+    letter-spacing: -0.03em; margin-bottom: 0.5rem;
+  }
+
+  .job-company {
+    font-size: 1rem; color: var(--muted); margin-bottom: 1.25rem;
+  }
+
+  .job-meta-row {
+    display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem;
+  }
+
+  .meta-chip {
+    display: flex; align-items: center; gap: 0.4rem;
+    font-size: 0.75rem; padding: 0.35rem 0.85rem;
+    border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--muted);
+  }
+
+  .description-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 2rem;
+  }
+
+  .section-label {
+    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--muted); margin-bottom: 1.25rem;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .description-text {
+    font-size: 0.88rem; line-height: 1.85; color: var(--text);
+    white-space: pre-wrap;
+  }
+
+  /* RIGHT SIDEBAR */
+  .detail-sidebar { display: flex; flex-direction: column; gap: 1.25rem; position: sticky; top: 88px; }
+
+  .sidebar-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.5rem;
+  }
+
+  .sidebar-card h3 {
+    font-family: var(--display); font-size: 0.9rem; font-weight: 700;
+    margin-bottom: 1.25rem; letter-spacing: -0.01em;
+  }
+
+  .sidebar-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.78rem;
+  }
+
+  .sidebar-row:last-child { border-bottom: none; }
+  .sidebar-key { color: var(--muted); }
+  .sidebar-val { font-weight: 500; text-align: right; }
+
+  .salary-big {
+    font-family: var(--display); font-size: 1.4rem; font-weight: 800;
+    color: var(--green); margin-bottom: 0.25rem;
+  }
+
+  .salary-note { font-size: 0.68rem; color: var(--muted); }
+
+  .apply-btn {
+    display: block; width: 100%; text-align: center;
+    background: var(--amber); border: none; border-radius: 8px;
+    color: var(--bg); font-family: var(--mono); font-size: 0.82rem;
+    text-transform: uppercase; letter-spacing: 0.1em; font-weight: 500;
+    padding: 0.9rem; text-decoration: none; cursor: pointer;
+    transition: opacity 0.2s; margin-bottom: 0.75rem;
+  }
+
+  .apply-btn:hover { opacity: 0.85; }
+
+  .analyze-btn {
+    display: block; width: 100%; text-align: center;
+    background: rgba(0,229,255,0.08); border: 1px solid var(--cyan);
+    border-radius: 8px; color: var(--cyan); font-family: var(--mono);
+    font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em;
+    padding: 0.75rem; text-decoration: none; cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .analyze-btn:hover { background: rgba(0,229,255,0.15); }
+
+  .posted-ago { font-size: 0.68rem; color: var(--muted); text-align: center; margin-top: 0.5rem; }
+
+  /* TYPE COLORS */
+  .type-full    { color: var(--cyan);  }
+  .type-part    { color: var(--amber); }
+  .type-contract{ color: var(--red);   }
+  .type-remote  { color: var(--green); }
+  .type-intern  { color: #a78bfa;      }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set type_cls = {
+  'Full-time': 'type-full',
+  'Part-time': 'type-part',
+  'Contract': 'type-contract',
+  'Remote': 'type-remote',
+  'Internship': 'type-intern'
+}.get(job.job_type, 'type-full') %}
+
+<div class="detail-wrap">
+  <div class="detail-grid">
+
+    <!-- MAIN -->
+    <div class="detail-main">
+      <div class="job-hero fade-up">
+        <a class="back-link" href="/jobs">← Back to Jobs</a>
+        <h1 class="job-title">{{ job.title }}</h1>
+        <p class="job-company">🏢 {{ job.company }}</p>
+        <div class="job-meta-row">
+          <span class="meta-chip">📍 {{ job.location }}</span>
+          <span class="meta-chip {{ type_cls }}">{{ job.job_type }}</span>
+          <span class="meta-chip">🎯 {{ job.experience_level }}</span>
+          {% if job.salary_min or job.salary_max %}
+          <span class="meta-chip" style="color:var(--green)">💰 {{ job.salary_display() }}</span>
+          {% endif %}
+        </div>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+          {% if job.apply_link %}
+          <a class="btn btn-primary" href="{{ job.apply_link }}" target="_blank"
+             style="background:var(--amber);border-color:var(--amber);color:var(--bg);">
+            Apply Now →
+          </a>
+          {% endif %}
+          <a class="btn" href="/analyze?jd={{ job.description|urlencode }}&title={{ job.title|urlencode }}"
+             style="border-color:var(--cyan);color:var(--cyan);">
+            ⚡ Analyze My Resume
+          </a>
+        </div>
+      </div>
+
+      <div class="description-card fade-up" style="animation-delay:0.1s">
+        <div class="section-label">Job Description</div>
+        <div class="description-text">{{ job.description }}</div>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="detail-sidebar fade-up" style="animation-delay:0.15s">
+
+      <!-- SALARY -->
+      <div class="sidebar-card">
+        <div class="salary-big">{{ job.salary_display() }}</div>
+        <div class="salary-note">Per year · USD</div>
+      </div>
+
+      <!-- JOB INFO -->
+      <div class="sidebar-card">
+        <h3>Job Info</h3>
+        <div class="sidebar-row">
+          <span class="sidebar-key">Type</span>
+          <span class="sidebar-val {{ type_cls }}">{{ job.job_type }}</span>
+        </div>
+        <div class="sidebar-row">
+          <span class="sidebar-key">Level</span>
+          <span class="sidebar-val">{{ job.experience_level }}</span>
+        </div>
+        <div class="sidebar-row">
+          <span class="sidebar-key">Location</span>
+          <span class="sidebar-val">{{ job.location }}</span>
+        </div>
+        <div class="sidebar-row">
+          <span class="sidebar-key">Company</span>
+          <span class="sidebar-val">{{ job.company }}</span>
+        </div>
+        <div class="sidebar-row">
+          <span class="sidebar-key">Posted</span>
+          <span class="sidebar-val">{{ job.created_at.strftime('%b %d, %Y') }}</span>
+        </div>
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="sidebar-card">
+        {% if job.apply_link %}
+        <a class="apply-btn" href="{{ job.apply_link }}" target="_blank">🚀 Apply Now</a>
+        {% endif %}
+        <a class="analyze-btn" href="/analyze?jd={{ job.description|urlencode }}&title={{ job.title|urlencode }}">
+          ⚡ Analyze My Resume
+        </a>
+        <p class="posted-ago">Listed {{ job.created_at.strftime('%B %d, %Y') }}</p>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

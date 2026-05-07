@@ -1,90 +1,72 @@
 import os
 import json
+import time
 import urllib.request
 import urllib.error
-import time
 
 
 def analyze_resume(resume_text: str, job_description: str, job_title: str) -> dict:
-    # api_key = os.environ.get("GEMINI_API_KEY")
-    # model = "gemini-2.0-flash-lite"
-    # url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-    api_key = os.environ.get("GROQ_API_KEY")
-    url = "https://api.groq.com/openai/v1/chat/completions"
+    api_key = os.environ.get("GEMINI_API_KEY")
+    model = "gemini-2.0-flash"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
 
-    prompt = f"""You are an expert technical recruiter and career coach.
-Analyze the following resume against the job description and return a structured JSON analysis.
+    # Keep prompt short so output tokens are used for the response, not input
+    prompt = f"""You are a recruiter. Analyze this resume vs job description. Be concise.
 
 JOB TITLE: {job_title}
 
 JOB DESCRIPTION:
-{job_description}
+{job_description[:2000]}
 
 RESUME:
-{resume_text}
+{resume_text[:2000]}
 
-Return ONLY valid JSON with this exact structure (no markdown, no extra text):
-{{
-  "match_score": <integer 0-100>,
-  "summary": "<2-3 sentence overall assessment>",
-  "strengths": ["<strength 1>", "<strength 2>", "<strength 3>"],
-  "gaps": ["<gap 1>", "<gap 2>", "<gap 3>"],
-  "recommendations": ["<rec 1>", "<rec 2>", "<rec 3>"]
-}}
+Reply with ONLY this JSON, no markdown, no extra text, keep each string under 100 chars:
+{{"match_score":75,"summary":"One sentence summary here.","strengths":["strength 1","strength 2","strength 3"],"gaps":["gap 1","gap 2","gap 3"],"recommendations":["rec 1","rec 2","rec 3"]}}"""
 
-Score guide: 85-100 = excellent fit, 65-84 = good fit, 40-64 = partial fit, 0-39 = mismatch."""
-
-    # payload = json.dumps({
-    #     "contents": [{"parts": [{"text": prompt}]}],
-    #     "generationConfig": {"temperature": 0.3, "maxOutputTokens": 4096},
-    # }).encode("utf-8")
     payload = json.dumps({
-    "model": "llama-3.3-70b-versatile",
-    "messages": [{"role": "user", "content": prompt}],
-    "temperature": 0.3,
-    "max_tokens": 4096,
-}).encode("utf-8")
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0.1,
+            "maxOutputTokens": 4096,
+        },
+    }).encode("utf-8")
 
-    # req = urllib.request.Request(
-    #     url,
-    #     data=payload,
-    #     headers={"Content-Type": "application/json"},
-    #     method="POST",
-    # )
     req = urllib.request.Request(
-    url,
-    data=payload,
-    headers={
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {api_key}",
-        "User-Agent": "Mozilla/5.0",
-    },
-    method="POST",
-)
+        url,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
 
-    
-# replace your try/except block with this:
     for attempt in range(3):
         try:
             with urllib.request.urlopen(req) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            break  # success, exit loop
+            break
         except urllib.error.HTTPError as e:
             error_body = e.read().decode("utf-8")
-            print(f"[API Error] HTTP {e.code}: {error_body}")
-            if e.code in (429, 503) and attempt < 2:
-                print(f"Retrying in 15 seconds... (attempt {attempt + 1}/3)")
-                time.sleep(15)
+            print(f"[Gemini Error] HTTP {e.code}: {error_body}")
+            if e.code in (503, 429) and attempt < 2:
+                time.sleep(5)
                 continue
-            raise Exception(f"API error {e.code}: {error_body}")
-    # raw = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-    raw = data["choices"][0]["message"]["content"].strip()
+            raise Exception(f"Gemini API error {e.code}: {error_body}")
 
+    raw = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+    print(f"[Gemini Raw Response]: {raw}")  # debug — visible in terminal
+
+    # Strip markdown fences if present
     if raw.startswith("```"):
         raw = raw.split("```")[1]
         if raw.startswith("json"):
             raw = raw[4:]
         raw = raw.strip()
+
+    # Try to extract JSON even if response has extra text
+    start = raw.find("{")
+    end = raw.rfind("}") + 1
+    if start != -1 and end > start:
+        raw = raw[start:end]
 
     return json.loads(raw)
 

@@ -12,15 +12,17 @@ def create_app():
         "DATABASE_URL", "sqlite:///resume_analyzer.db"
     )
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-    app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5MB upload limit
+    app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
     db.init_app(app)
 
     from app.routes.main import main_bp
     from app.routes.analysis import analysis_bp
+    from app.routes.jobs import jobs_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(analysis_bp)
+    app.register_blueprint(jobs_bp)
 
     with app.app_context():
         db.create_all()

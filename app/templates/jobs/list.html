@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Job Board — ResumeIQ{% endblock %}
+
+{% block extra_head %}
+<style>
+  .jobs-wrap { max-width: 1140px; margin: 0 auto; padding: 3.5rem 2.5rem; }
+
+  .page-top {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 2.5rem;
+  }
+
+  .page-eyebrow {
+    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em;
+    color: var(--amber); margin-bottom: 0.5rem;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .page-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--amber); }
+
+  .page-title {
+    font-family: var(--display); font-size: 2.8rem; font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  /* FILTERS */
+  .filters {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.25rem 1.5rem;
+    display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+
+  .filter-search {
+    flex: 1; min-width: 200px;
+    display: flex; align-items: center; gap: 0.5rem;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.6rem 1rem;
+    transition: border-color 0.2s;
+  }
+
+  .filter-search:focus-within { border-color: var(--cyan); }
+
+  .filter-search input {
+    background: none; border: none; outline: none;
+    color: var(--text); font-family: var(--mono); font-size: 0.82rem;
+    width: 100%;
+  }
+
+  .filter-search input::placeholder { color: var(--muted); }
+
+  .filter-select {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.6rem 1rem;
+    color: var(--text); font-family: var(--mono); font-size: 0.78rem;
+    outline: none; cursor: pointer; transition: border-color 0.2s;
+  }
+
+  .filter-select:focus { border-color: var(--cyan); }
+
+  /* STATS */
+  .jobs-count {
+    font-size: 0.72rem; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.08em; margin-bottom: 1.25rem;
+  }
+
+  .jobs-count span { color: var(--cyan); font-weight: 500; }
+
+  /* JOB CARDS */
+  .jobs-grid { display: flex; flex-direction: column; gap: 1rem; }
+
+  .job-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.5rem 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 2rem; text-decoration: none; color: var(--text);
+    transition: border-color 0.2s, transform 0.2s, background 0.2s;
+    position: relative; overflow: hidden;
+  }
+
+  .job-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--amber); opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .job-card:hover {
+    border-color: var(--amber); transform: translateX(4px);
+    background: rgba(255,179,0,0.02);
+  }
+
+  .job-card:hover::before { opacity: 1; }
+
+  .job-card-left { flex: 1; }
+
+  .job-card-title {
+    font-family: var(--display); font-size: 1.1rem; font-weight: 700;
+    margin-bottom: 0.3rem; letter-spacing: -0.01em;
+  }
+
+  .job-card-meta {
+    display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    font-size: 0.75rem; color: var(--muted); margin-bottom: 0.75rem;
+  }
+
+  .job-card-meta span { display: flex; align-items: center; gap: 0.3rem; }
+
+  .job-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+  .job-card-right { display: flex; flex-direction: column; align-items: flex-end; gap: 0.75rem; flex-shrink: 0; }
+
+  .salary {
+    font-family: var(--display); font-size: 0.95rem; font-weight: 700;
+    color: var(--green);
+  }
+
+  .posted-date { font-size: 0.68rem; color: var(--muted); text-align: right; }
+
+  /* EMPTY */
+  .empty-state {
+    text-align: center; padding: 5rem 2rem;
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.4; }
+  .empty-state h2 { font-family: var(--display); font-size: 1.6rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .empty-state p { font-size: 0.85rem; color: var(--muted); margin-bottom: 2rem; }
+
+  /* TYPE COLORS */
+  .type-full    { color: var(--cyan);  background: rgba(0,229,255,0.06);  border-color: rgba(0,229,255,0.2); }
+  .type-part    { color: var(--amber); background: rgba(255,179,0,0.06);  border-color: rgba(255,179,0,0.2); }
+  .type-contract{ color: var(--red);   background: rgba(255,77,109,0.06); border-color: rgba(255,77,109,0.2); }
+  .type-remote  { color: var(--green); background: rgba(0,255,136,0.06);  border-color: rgba(0,255,136,0.2); }
+  .type-intern  { color: #a78bfa;      background: rgba(167,139,250,0.06);border-color: rgba(167,139,250,0.2); }
+
+  .exp-badge {
+    font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em;
+    padding: 0.2rem 0.55rem; border-radius: 4px; border: 1px solid var(--border);
+    color: var(--muted);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="jobs-wrap">
+  <div class="page-top fade-up">
+    <div>
+      <p class="page-eyebrow">Job Board</p>
+      <h1 class="page-title">Find your next role</h1>
+    </div>
+    <a class="btn btn-primary" href="/jobs/post" style="background:var(--amber);border-color:var(--amber);color:var(--bg)">+ Post a Job</a>
+  </div>
+
+  <!-- FILTERS -->
+  <form method="GET" action="/jobs">
+    <div class="filters fade-up" style="animation-delay:0.1s">
+      <div class="filter-search">
+        <span style="color:var(--muted);font-size:0.85rem">🔍</span>
+        <input type="text" name="q" value="{{ search }}" placeholder="Search title, company, location…">
+      </div>
+      <select class="filter-select" name="type" onchange="this.form.submit()">
+        <option value="">All Types</option>
+        {% for t in job_types %}
+        <option value="{{ t }}" {% if active_type == t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+      <select class="filter-select" name="exp" onchange="this.form.submit()">
+        <option value="">All Levels</option>
+        {% for e in exp_levels %}
+        <option value="{{ e }}" {% if active_exp == e %}selected{% endif %}>{{ e }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn" style="padding:0.6rem 1.2rem;font-size:0.72rem;">Search</button>
+      {% if search or active_type or active_exp %}
+      <a href="/jobs" class="btn" style="padding:0.6rem 1rem;font-size:0.72rem;color:var(--red);border-color:var(--red)">✕ Clear</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <p class="jobs-count fade-up" style="animation-delay:0.15s">
+    Showing <span>{{ jobs|length }}</span> job{{ 's' if jobs|length != 1 else '' }}
+    {% if search %} for "<span>{{ search }}</span>"{% endif %}
+  </p>
+
+  {% if jobs %}
+  <div class="jobs-grid">
+    {% for job in jobs %}
+    {% set type_cls = {
+      'Full-time': 'type-full',
+      'Part-time': 'type-part',
+      'Contract': 'type-contract',
+      'Remote': 'type-remote',
+      'Internship': 'type-intern'
+    }.get(job.job_type, 'type-full') %}
+
+    <a class="job-card fade-up" href="/jobs/{{ job.id }}" style="animation-delay:{{ loop.index * 0.06 }}s">
+      <div class="job-card-left">
+        <div class="job-card-title">{{ job.title }}</div>
+        <div class="job-card-meta">
+          <span>🏢 {{ job.company }}</span>
+          <span>📍 {{ job.location }}</span>
+        </div>
+        <div class="job-tags">
+          <span class="tag {{ type_cls }}">{{ job.job_type }}</span>
+          <span class="exp-badge">{{ job.experience_level }}</span>
+        </div>
+      </div>
+      <div class="job-card-right">
+        <span class="salary">{{ job.salary_display() }}</span>
+        <span class="posted-date">{{ job.created_at.strftime('%b %d, %Y') }}</span>
+        <span style="font-size:0.7rem;color:var(--amber)">View → </span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="empty-state fade-up">
+    <div class="empty-icon">📭</div>
+    <h2>No jobs found</h2>
+    <p>Be the first to post a job listing.</p>
+    <a class="btn btn-primary" href="/jobs/post" style="background:var(--amber);border-color:var(--amber);color:var(--bg)">+ Post a Job</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

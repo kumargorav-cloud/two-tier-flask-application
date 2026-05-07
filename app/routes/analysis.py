@@ -16,7 +16,9 @@ def allowed_file(filename):
 @analysis_bp.route("/analyze", methods=["GET", "POST"])
 def analyze():
     if request.method == "GET":
-        return render_template("analyze.html")
+        prefill_jd = request.args.get("jd", "")
+        prefill_title = request.args.get("title", "")
+        return render_template("analyze.html", prefill_jd=prefill_jd, prefill_title=prefill_title)
 
     # --- handle POST ---
     job_title = request.form.get("job_title", "").strip()
